@@ -10,6 +10,7 @@ python -m PyInstaller --noconfirm --clean --onefile --windowed `
     --icon "build\icon.ico" `
     --add-data "ui;ui" `
     --collect-all webview `
-    app\main.py
+    --collect-all clr `
+    run.py
 
 Write-Host "Готово: $PSScriptRoot\dist\DotaKeyKeeper.exe"
