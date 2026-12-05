@@ -18,12 +18,14 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
+from typing import Any, Callable
 
-from .version import API_LATEST, REPO_URL, VERSION
+from .version import API_LATEST, REPO, REPO_URL, VERSION
 
 TIMEOUT = 20
 USER_AGENT = "DotaKeyKeeper"
+RELEASES_LATEST = f"https://github.com/{REPO}/releases/latest"
+ASSETS_URL = f"https://github.com/{REPO}/releases/expanded_assets/{{tag}}"
 
 
 class UpdateError(Exception):
@@ -69,8 +71,51 @@ def _request_json(url: str, timeout: int = TIMEOUT) -> dict:
         raise UpdateError(f"Не удалось получить данные о релизе: {error}") from error
 
 
-def fetch_release(timeout: int = TIMEOUT) -> dict:
-    return _request_json(API_LATEST, timeout=timeout)
+def _request_text(url: str, timeout: int = TIMEOUT) -> tuple[str, str]:
+    """Возвращает (текст, итоговый URL после редиректов)."""
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return response.read().decode("utf-8", "replace"), response.geturl()
+    except urllib.error.HTTPError as error:
+        raise UpdateError(f"GitHub вернул ошибку {error.code}") from error
+    except urllib.error.URLError as error:
+        raise UpdateError(f"Нет связи с GitHub: {error.reason}") from error
+    except (TimeoutError, UnicodeDecodeError) as error:
+        raise UpdateError(f"Не удалось получить данные о релизе: {error}") from error
+
+
+def _release_via_html() -> dict[str, Any]:
+    """Резервный путь: страницы GitHub не подвержены лимиту API (60 запросов в час)."""
+    _, final_url = _request_text(RELEASES_LATEST)
+    match = re.search(r"/releases/tag/(.+)$", final_url)
+    if not match:
+        raise UpdateError("Не удалось определить номер версии релиза")
+    tag = match.group(1)
+
+    html, _ = _request_text(ASSETS_URL.format(tag=tag))
+    asset_match = re.search(r'href="([^"]*\.exe)"', html)
+    if not asset_match:
+        raise UpdateError("В релизе нет файла .exe")
+    asset_path = asset_match.group(1)
+    asset_url = asset_path if asset_path.startswith("http") else f"https://github.com{asset_path}"
+
+    return {
+        "tag_name": tag,
+        "html_url": f"https://github.com/{REPO}/releases/tag/{tag}",
+        "body": "",
+        "assets": [
+            {"name": asset_path.rsplit("/", 1)[-1], "browser_download_url": asset_url, "size": 0}
+        ],
+    }
+
+
+def fetch_release(timeout: int = TIMEOUT) -> dict[str, Any]:
+    try:
+        return _request_json(API_LATEST, timeout=timeout)
+    except UpdateError:
+        # API может отдать 403 из-за лимита - тогда идём через страницы.
+        return _release_via_html()
 
 
 def check_for_updates(current: str = VERSION, timeout: int = TIMEOUT) -> UpdateInfo | None:

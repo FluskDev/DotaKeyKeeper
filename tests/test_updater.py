@@ -61,11 +61,58 @@ def test_check_for_updates_without_tag(monkeypatch):
         updater.check_for_updates("1.0.0")
 
 
+def test_fetch_release_falls_back_to_html_on_api_error(monkeypatch):
+    monkeypatch.setattr(
+        updater,
+        "_request_json",
+        lambda *args, **kwargs: (_ for _ in ()).throw(updater.UpdateError("GitHub вернул ошибку 403")),
+    )
+    pages = {
+        updater.RELEASES_LATEST: ("", "https://github.com/o/r/releases/tag/v2.0.0"),
+        updater.ASSETS_URL.format(tag="v2.0.0"): (
+            '<a href="/o/r/releases/download/v2.0.0/App.exe">App.exe</a>',
+            "",
+        ),
+    }
+    monkeypatch.setattr(updater, "_request_text", lambda url, timeout=20: pages[url])
+
+    release = updater.fetch_release()
+    assert release["tag_name"] == "v2.0.0"
+    assert release["assets"][0]["browser_download_url"].endswith(".exe")
+
+
+def test_release_via_html_parses_asset(monkeypatch):
+    pages = {
+        updater.RELEASES_LATEST: ("", "https://github.com/o/r/releases/tag/v3.1.0"),
+        updater.ASSETS_URL.format(tag="v3.1.0"): (
+            '<a href="/o/r/releases/download/v3.1.0/App.exe">App.exe</a>',
+            "",
+        ),
+    }
+    monkeypatch.setattr(updater, "_request_text", lambda url, timeout=20: pages[url])
+
+    release = updater._release_via_html()
+    assert release["tag_name"] == "v3.1.0"
+    assert release["assets"][0]["browser_download_url"] == "https://github.com/o/r/releases/download/v3.1.0/App.exe"
+
+
+def test_release_via_html_without_exe(monkeypatch):
+    pages = {
+        updater.RELEASES_LATEST: ("", "https://github.com/o/r/releases/tag/v3.1.0"),
+        updater.ASSETS_URL.format(tag="v3.1.0"): ("нет ссылок", ""),
+    }
+    monkeypatch.setattr(updater, "_request_text", lambda url, timeout=20: pages[url])
+
+    with pytest.raises(updater.UpdateError):
+        updater._release_via_html()
+
+
 def test_fetch_release_handles_network_error(monkeypatch):
     def boom(url, timeout=20):
         raise updater.UpdateError("Нет связи с GitHub")
 
     monkeypatch.setattr(updater, "_request_json", boom)
+    monkeypatch.setattr(updater, "_request_text", boom)
     with pytest.raises(updater.UpdateError):
         updater.fetch_release()
 
