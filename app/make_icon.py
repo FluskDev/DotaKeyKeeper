@@ -1,6 +1,6 @@
 """Генератор иконки приложения: PNG для интерфейса и .ico для сборки .exe.
 
-Источник — готовая иконка из app/assets/icon-source.png (прозрачный PNG 4096×4096).
+Источник - готовая иконка из app/assets/icon-source.png (прозрачный PNG 4096×4096).
 Если исходника нет, рисуется запасной вариант.
 
 Запуск: python app/make_icon.py
@@ -84,7 +84,7 @@ def draw_icon() -> Image.Image:
 
 
 def load_source() -> Image.Image:
-    """Готовая иконка, если она есть; иначе — нарисованная запасная."""
+    """Готовая иконка, если она есть; иначе - нарисованная запасная."""
     if SOURCE_PATH.is_file():
         image = Image.open(SOURCE_PATH).convert("RGBA")
         return image

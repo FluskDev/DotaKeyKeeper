@@ -43,7 +43,7 @@ class Entry:
         return self.targets[0]
 
 
-# Для user_keys и user_convars локальная копия — рабочая (её игра пишет при выходе),
+# Для user_keys и user_convars локальная копия - рабочая (её игра пишет при выходе),
 # поэтому читаем её первой, а при применении синхронизируем все три файла.
 ENTRIES: tuple[Entry, ...] = (
     Entry("keys", ("remote/cfg/dotakeys_personal.lst",)),
@@ -325,13 +325,15 @@ class Storage:
     def main_template_id(self, account_id3: str) -> str | None:
         main_id = self.load_settings().get("main_templates", {}).get(account_id3)
         return str(main_id) if main_id else None
-
     def main_template(self, account_id3: str) -> Template | None:
         main_id = self.main_template_id(account_id3)
         if not main_id:
             return None
         for template in self.list_templates():
             if template.id == main_id:
+                # Шаблон должен принадлежать этому же аккаунту, иначе сравнение бессмысленно.
+                if template.account_id3 and template.account_id3 != account_id3:
+                    return None
                 return template
         return None
 
@@ -341,6 +343,11 @@ class Storage:
         if template is None:
             main_templates.pop(account_id3, None)
         else:
+            if template.account_id3 and template.account_id3 != account_id3:
+                raise TemplateError(
+                    "Этот шаблон сохранён с другого аккаунта. "
+                    "Основным можно сделать только шаблон своего аккаунта."
+                )
             main_templates[account_id3] = template.id
         self.save_settings(settings)
 

@@ -8,7 +8,7 @@ import pytest
 from app import webui
 from app.keysview import build_rows
 from app.templates import Storage
-from tests.conftest import ID3_MAIN, KEYS_SAMPLE, VIDEO_SAMPLE
+from tests.conftest import ID3_MAIN, ID3_SECOND, KEYS_SAMPLE, VIDEO_SAMPLE
 
 KEYS_REL = "remote/cfg/dotakeys_personal.lst"
 VIDEO_REL = "local/cfg/video.txt"
@@ -68,7 +68,7 @@ def test_initial_state_shows_live_settings(backend: webui.Backend):
     assert {row["group"] for row in bindings} <= set(webui.GROUP_ORDER)
     first = next(row for row in bindings if row["action"] == "Способность 1")
     assert first == {"group": "Герой", "action": "Способность 1", "key": "Q", "mod": "", "mode": "Обычный"}
-    autocast = next(row for row in bindings if row["action"] == "Способность 1 — автокаст")
+    autocast = next(row for row in bindings if row["action"] == "Способность 1 - автокаст")
     assert autocast["mod"] == "ALT"
     assert autocast["key"] == "q"
     assert any(row["action"] == "Пробел" or row["key"] == "Пробел" for row in bindings)
@@ -195,6 +195,41 @@ def test_main_profile_overwrite_and_diff(backend: webui.Backend, account):
     removed = call(backend, "set-main", {"templateId": template_id})["state"]
     assert removed["templates"][0]["main"] is False
     assert removed["profile"]["kind"] == "none"
+
+
+def test_backend_drops_foreign_main_template(storage: Storage, steam_dir: Path, monkeypatch):
+    from app.webui import Backend
+
+    monkeypatch.setattr("app.steam.active_user_id3", lambda: ID3_MAIN)
+    backend = Backend(storage, steam_dir, dialogs=None, game_check=lambda: False)
+    template = storage.save_template(backend.accounts[0], "Мои")
+
+    settings = storage.load_settings()
+    settings.setdefault("main_templates", {})[ID3_SECOND] = template.id
+    storage.save_settings(settings)
+
+    backend.refresh()
+
+    assert ID3_SECOND not in storage.load_settings()["main_templates"]
+
+
+def test_set_main_rejects_template_of_another_account(
+    storage: Storage, steam_dir: Path, monkeypatch, tmp_path: Path
+):
+    from app.steam import SteamAccount
+    from app.webui import Backend
+
+    monkeypatch.setattr("app.steam.active_user_id3", lambda: ID3_MAIN)
+    backend = Backend(storage, steam_dir, dialogs=None, game_check=lambda: False)
+
+    foreign = SteamAccount("999999999", "Чужой", "other", tmp_path, True, False)
+    (tmp_path / "remote" / "cfg").mkdir(parents=True)
+    (tmp_path / "remote" / "cfg" / "dotakeys_personal.lst").write_text("x", encoding="utf-8")
+    template = storage.save_template(foreign, "Чужой")
+
+    backend.selected_account_id = ID3_MAIN
+    result = backend.handle("set-main", {"templateId": template.id})
+    assert result["status"]["kind"] == "err"
 
 
 def test_rename_and_delete(backend: webui.Backend):

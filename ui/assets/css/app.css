@@ -1,5 +1,5 @@
 /* assets/css/app.css */
-/* Dota Key Keeper — интерфейс окна.
+/* Dota Key Keeper - интерфейс окна.
    Токены: уголь (фон), чернила (текст), вино (основное действие), латунь (выбор и акценты). */
 
 :root {
@@ -573,7 +573,7 @@ body.hosted .stand { display: none; }
 .cell-file { font-family: var(--font-mono); font-size: 12px; }
 .cell-file .path { color: var(--ink-4); }
 
-/* Клавиша — фирменный элемент: объёмная кнопка клавиатуры */
+/* Клавиша - фирменный элемент: объёмная кнопка клавиатуры */
 .key {
   display: inline-flex;
   align-items: center;
@@ -612,7 +612,7 @@ body.hosted .stand { display: none; }
   color: var(--ink-2);
 }
 
-/* Отличия: жёлтый — изменится, красный — есть только сейчас, зелёный — есть только в шаблоне */
+/* Отличия: жёлтый - изменится, красный - есть только сейчас, зелёный - есть только в шаблоне */
 .d--chg td { background-color: rgba(201, 163, 42, .09); }
 .d--now td { background-color: rgba(198, 83, 63, .10); }
 .d--tpl td { background-color: rgba(93, 166, 108, .09); }

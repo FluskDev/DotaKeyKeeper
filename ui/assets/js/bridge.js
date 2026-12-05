@@ -44,7 +44,7 @@
   DKK.bridge = {
     get kind() { return transport ? transport.kind : null; },
 
-    // Ждём хост не дольше 0,4 с. Если его нет — включается демо-режим, а хост, появившийся
+    // Ждём хост не дольше 0,4 с. Если его нет - включается демо-режим, а хост, появившийся
     // позже (pywebview создаёт api уже после загрузки страницы), подхватывается через onHost.
     connect: function () {
       return new Promise(function (resolve) {

@@ -9,7 +9,7 @@
   var GROUP_ORDER = ['Герой', 'Предметы', 'Курьер', 'Магазин', 'Камера', 'Чат', 'Интерфейс', 'Управление'];
   var CAT_ORDER = ['keys', 'game', 'video', 'guides', 'legacy'];
 
-  // Файлы шаблона. Пути — относительно папки Steam.
+  // Файлы шаблона. Пути - относительно папки Steam.
   var FILES = [
     { category: 'keys',   path: 'remote\\cfg\\',     name: 'dotakeys_personal.lst', size: 4198 },
     { category: 'keys',   path: 'remote\\',          name: 'user_keys.vcfg',        size: 10035 },
@@ -29,7 +29,7 @@
     return { group: group, action: action, key: key, mod: mod || '', mode: mode || 'Обычный' };
   }
 
-  // «Моя раскладка» — эталон
+  // «Моя раскладка» - эталон
   var BASE = [
     b('Герой', 'Способность 1', 'Q', '', 'Быстрое применение'),
     b('Герой', 'Способность 2', 'W', '', 'Быстрое применение'),
@@ -182,7 +182,7 @@
     if (!d.length) return { kind: 'same', text: 'Совпадает с основным профилем «' + main.name + '»' };
     return {
       kind: 'diff',
-      text: 'Есть изменения относительно основного профиля «' + main.name + '» — отличий в раскладке: ' + d.length
+      text: 'Есть изменения относительно основного профиля «' + main.name + '» - отличий в раскладке: ' + d.length
     };
   }
 
@@ -202,7 +202,7 @@
           id: t.id,
           name: t.name,
           accountId: t.accountId,
-          accountNick: owner ? owner.nick : '—',
+          accountNick: owner ? owner.nick : '-',
           created: t.created,
           updated: t.updated || null,
           files: FILES.length,
@@ -315,7 +315,7 @@
         var src = templateById(p.templateId);
         var target = accountById(db.selectedAccountId);
         var cats = p.categories || [];
-        if (db.running) return done(err('Dota 2 запущена — применение недоступно'));
+        if (db.running) return done(err('Dota 2 запущена - применение недоступно'));
         if (!src || !target) return done(err('Не выбран шаблон или аккаунт'));
         db.backup = {
           accountId: target.id,
@@ -330,7 +330,7 @@
 
       case 'rollback': {
         var who = accountById(db.selectedAccountId);
-        if (db.running) return done(err('Dota 2 запущена — применение недоступно'));
+        if (db.running) return done(err('Dota 2 запущена - применение недоступно'));
         if (!db.backup) return done(err('Точки возврата нет'));
         db.current[db.backup.accountId] = copy(db.backup.bindings);
         var nm = db.backup.templateName;
@@ -368,7 +368,7 @@
         var ia = accountById(db.selectedAccountId) || db.accounts[0];
         var it = {
           id: 't' + Date.now(),
-          name: 'Импорт — ' + shortNow(),
+          name: 'Импорт - ' + shortNow(),
           accountId: ia ? ia.id : '',
           created: nowIso(),
           bindings: variant({ 'Способность 3': { key: 'E' }, 'Предмет 1': { key: '1' } }),
@@ -388,7 +388,7 @@
   function stand(name) {
     if (name === 'toggle-game') {
       db.running = !db.running;
-      return done(db.running ? err('Dota 2 запущена — применение недоступно') : ok('Dota 2 закрыта'));
+      return done(db.running ? err('Dota 2 запущена - применение недоступно') : ok('Dota 2 закрыта'));
     }
     if (name === 'no-steam') {
       if (db.steamPath) {

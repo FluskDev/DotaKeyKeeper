@@ -35,20 +35,20 @@ def test_modifier_and_binding():
     row = _find(_rows(), GROUP_MAIN, "AbilityPrimary1AutoCast")
     assert row.modifier == "ALT"
     assert row.binding == "ALT+q"
-    assert row.title == "Способность 1 — автокаст"
+    assert row.title == "Способность 1 - автокаст"
 
 
 def test_missing_key_is_dash():
     rows = build_rows(b'"KeyBindings"\n{\n\t"Keys"\n\t{\n\t\t"ShopToggle"\n\t\t{\n\t\t\t"Action"\t\t"toggleshoppanel"\n\t\t}\n\t}\n}\n', None)
-    assert rows[0].key == "—"
-    assert rows[0].binding == "—"
+    assert rows[0].key == "-"
+    assert rows[0].binding == "-"
 
 
 def test_format_key_variants():
     assert format_key("KP_8") == "Num 8"
     assert format_key("MOUSE4") == "Мышь 4"
     assert format_key("UPARROW") == "↑"
-    assert format_key(None) == "—"
+    assert format_key(None) == "-"
 
 
 def test_diff_reports_changes_and_missing_rows():

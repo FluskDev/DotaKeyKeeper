@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from . import vdf
-from .names_ru import action_title
+from .names_ru import action_title, item_title
 
 GROUP_MAIN = "Основные"
 GROUP_ITEMS = "Предметы"
@@ -31,7 +31,7 @@ _KEY_NAMES = {
     "KP_ENTER": "Num Enter",
 }
 
-EMPTY = "—"
+EMPTY = "-"
 
 
 @dataclass(frozen=True)
@@ -42,6 +42,7 @@ class KeyRow:
     key: str
     modifier: str
     mode: str
+    hero: str = ""
 
     @property
     def binding(self) -> str:
@@ -105,7 +106,7 @@ def _rows_from_items(items: dict[str, Any]) -> list[KeyRow]:
             KeyRow(
                 group=GROUP_ITEMS,
                 action=item,
-                title=item.replace("item_", ""),
+                title=item_title(item),
                 key=EMPTY,
                 modifier="",
                 mode=_as_text(info.get("Mode")),
@@ -130,6 +131,7 @@ def _rows_from_units(units: dict[str, Any]) -> list[KeyRow]:
                     key=format_key(info.get("Key")),
                     modifier=_as_text(info.get("Modifier")),
                     mode=_as_text(info.get("Mode")),
+                    hero=_hero_title(hero),
                 )
             )
     return rows
@@ -163,9 +165,9 @@ def _rows_from_engine(data: bytes | None) -> list[KeyRow]:
     return rows
 
 
-def _sort_key(row: KeyRow) -> tuple[int, str, str]:
+def _sort_key(row: KeyRow) -> tuple[int, int, str, str]:
     order = GROUP_ORDER.index(row.group) if row.group in GROUP_ORDER else len(GROUP_ORDER)
-    return (order, row.title.lower(), row.action)
+    return (1 if row.hero else 0, order, row.title.lower(), row.action)
 
 
 def build_rows(keys_file: bytes | None, engine_file: bytes | None) -> list[KeyRow]:

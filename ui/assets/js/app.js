@@ -1,6 +1,6 @@
 /* assets/js/app.js */
 /* Интерфейс окна Dota Key Keeper.
-   Состояние приходит от бэкенда (Python или демо) и хранится в store; всё остальное — рендер и события. */
+   Состояние приходит от бэкенда (Python или демо) и хранится в store; всё остальное - рендер и события. */
 (function () {
   'use strict';
   var DKK = (window.DKK = window.DKK || {});
@@ -87,7 +87,7 @@
   }
 
   function keyHtml(k, cls) {
-    if (!k) return '<span class="none">—</span>';
+    if (!k) return '<span class="none">-</span>';
     var wide = WIDE_KEYS[k] ? ' key--wide' : '';
     return '<kbd class="key' + wide + (cls ? ' ' + cls : '') + '">' + esc(k) + '</kbd>';
   }
@@ -209,7 +209,7 @@
     // Без аккаунтов мы не знаем, запущена ли игра: показываем нейтральный статус.
     var running = isRunning();
     var gameClass = running ? 'is-bad' : (noAcc ? '' : 'is-ok');
-    var gameText = running ? 'Dota 2 запущена — применение недоступно' : (noAcc ? 'Статус Dota 2 неизвестен' : 'Dota 2 закрыта');
+    var gameText = running ? 'Dota 2 запущена - применение недоступно' : (noAcc ? 'Статус Dota 2 неизвестен' : 'Dota 2 закрыта');
     $('#gameStatus').className = 'gamestat ' + gameClass;
     $('#gameStatusText').textContent = gameText;
 
@@ -248,12 +248,15 @@
           ? '<span class="tpl__warn" title="Видео-настройки с другого компьютера"><svg class="ico"><use href="#i-alert"/></svg></span>'
           : '';
         var star = t.main ? '<span class="tpl__star" title="Основной профиль">★</span>' : '';
+        var foreign = (t.ownAccount === false)
+          ? '<span class="tpl__foreign" title="Шаблон сохранён с другого аккаунта">•</span>'
+          : '';
         var updated = t.updated
           ? '<span>·</span><span>обновлён <span class="mono">' + esc(fmtDate(t.updated)) + '</span></span>'
           : '';
         return '<div class="tpl' + (sel ? ' is-selected' : '') + (other ? ' is-other' : '') + '" role="option" tabindex="' + (sel ? '0' : '-1') + '" aria-selected="' + sel + '" data-id="' + esc(t.id) + '">' +
-          '<div class="tpl__name"><span>' + esc(t.name) + '</span>' + star + warn + '</div>' +
-          '<div class="tpl__meta"><span>' + esc(t.accountNick || '—') + '</span><span>·</span><span class="mono">' + esc(fmtDate(t.created)) + '</span>' + updated + '</div>' +
+          '<div class="tpl__name"><span>' + esc(t.name) + '</span>' + star + foreign + warn + '</div>' +
+          '<div class="tpl__meta"><span>' + esc(t.accountNick || '-') + '</span><span>·</span><span class="mono">' + esc(fmtDate(t.created)) + '</span>' + updated + '</div>' +
           '</div>';
       }).join('');
     }
@@ -262,9 +265,9 @@
 
     $('#btnSave').disabled = !selectedAccount();
     $('#btnApply').disabled = !tpl || running;
-    $('#btnApply').title = running ? 'Dota 2 запущена — применение недоступно' : (tpl ? 'Применить шаблон «' + tpl.name + '»' : 'Выберите шаблон');
+    $('#btnApply').title = running ? 'Dota 2 запущена - применение недоступно' : (tpl ? 'Применить шаблон «' + tpl.name + '»' : 'Выберите шаблон');
     $('#btnRollback').disabled = !store.rollback || running;
-    $('#btnRollback').title = running ? 'Dota 2 запущена — применение недоступно' : (store.rollback ? 'Вернуть настройки до применения «' + store.rollback.templateName + '»' : 'Точки возврата нет');
+    $('#btnRollback').title = running ? 'Dota 2 запущена - применение недоступно' : (store.rollback ? 'Вернуть настройки до применения «' + store.rollback.templateName + '»' : 'Точки возврата нет');
     $('#btnRename').disabled = !tpl;
     $('#btnDelete').disabled = !tpl;
     $('#btnExport').disabled = !tpl;
@@ -330,7 +333,7 @@
 
   function noTemplateState() {
     if (store.templates.length) {
-      return emptyState('Выберите шаблон', 'Слева — список шаблонов. Откройте любой, чтобы посмотреть раскладку, отличия и состав.');
+      return emptyState('Выберите шаблон', 'Слева - список шаблонов. Откройте любой, чтобы посмотреть раскладку, отличия и состав.');
     }
     return emptyState('Шаблонов пока нет', 'Сохраните раскладку с аккаунта или импортируйте готовый шаблон.',
       '<button type="button" class="btn btn--wine" data-act="save">Сохранить текущие</button>');
@@ -356,7 +359,7 @@
         '<td class="cell-group">' + esc(b.group) + '</td>' +
         '<td class="cell-action">' + esc(b.action) + '</td>' +
         '<td>' + keyHtml(b.key) + '</td>' +
-        '<td>' + (b.mod ? keyHtml(b.mod) : '<span class="none">—</span>') + '</td>' +
+        '<td>' + (b.mod ? keyHtml(b.mod) : '<span class="none">-</span>') + '</td>' +
         '<td class="cell-mode">' + modeHtml(b.mode) + '</td></tr>';
     });
     return html + '</tbody></table>';
@@ -373,8 +376,13 @@
   }
 
   function diffTable() {
+    var live = store.live && !selectedTemplate();
     if (!store.diff.length) {
-      var live = store.live && !selectedTemplate();
+      if (live && (!store.profile || store.profile.kind === 'none')) {
+        return '<div class="empty"><div class="empty__title">Основной профиль не выбран</div>' +
+          '<div class="empty__text">Отметьте шаблон как основной - тогда здесь будет видно, ' +
+          'что настройки на аккаунте разошлись с ним.</div></div>';
+      }
       return '<div class="empty"><div class="empty__ok"><svg class="ico"><use href="#i-check"/></svg></div>' +
         '<div class="empty__title">' + (live ? 'Совпадает с основным профилем' : 'Настройки совпадают с шаблоном') + '</div>' +
         '<div class="empty__text">' + (live
@@ -426,9 +434,9 @@
     var upd = s.update || {};
     var rows = [
       ['Приложение', s.appName || 'Dota Key Keeper'],
-      ['Версия', s.version || '—'],
+      ['Версия', s.version || '-'],
       ['Папка Steam', s.steamPath || 'не задана'],
-      ['Папка данных', s.dataPath || '—'],
+      ['Папка данных', s.dataPath || '-'],
       ['Запуск', s.frozen ? 'установленный .exe' : 'из исходников']
     ];
     var html = '<div class="settings">';
@@ -528,7 +536,7 @@
         '<span class="cat__size">' + (g.count ? fmtSize(g.size) : '') + '</span></label>';
     }).join('');
 
-    var body = '<p class="dlg-lead">Шаблон <b>«' + esc(t.name) + '»</b> будет записан в настройки аккаунта <b>' + esc(acc ? acc.nick : '—') + '</b>' +
+    var body = '<p class="dlg-lead">Шаблон <b>«' + esc(t.name) + '»</b> будет записан в настройки аккаунта <b>' + esc(acc ? acc.nick : '-') + '</b>' +
       (acc ? ' (ID&nbsp;' + esc(acc.id) + ')' : '') + '.</p>' +
       '<div style="margin-top:12px">' + rows + '</div>' +
       '<p class="dlg-note">Перед записью сохраняется точка возврата: «Вернуть как было» вернёт то, что лежит на аккаунте сейчас.</p>';
@@ -540,9 +548,9 @@
   function nameDialog(data) {
     var save = data.mode === 'save';
     var acc = selectedAccount();
-    var value = save ? (acc ? acc.nick : 'Раскладка') + ' — ' + todayShort() : data.template.name;
+    var value = save ? (acc ? acc.nick : 'Раскладка') + ' - ' + todayShort() : data.template.name;
     var lead = save
-      ? 'Шаблон заберёт раскладку и настройки с аккаунта <b>' + esc(acc ? acc.nick : '—') + '</b>.'
+      ? 'Шаблон заберёт раскладку и настройки с аккаунта <b>' + esc(acc ? acc.nick : '-') + '</b>.'
       : 'Новое название для шаблона <b>«' + esc(data.template.name) + '»</b>.';
     var files = store.current && store.current.files != null ? store.current.files : store.files.length;
     var size = store.current && store.current.size != null ? store.current.size : totalSize(store.files);
@@ -915,6 +923,11 @@
   DKK.setStatus = setStatus;
   DKK.act = act;
   DKK.setUpdateProgress = applyUpdateProgress;
+  DKK.showTab = function (name) {
+    ui.tab = name;
+    renderTabs();
+    renderPanel();
+  };
   DKK.getState = function () { return JSON.parse(JSON.stringify(store)); };
   DKK.receive = function (msg) {
     if (typeof msg === 'string') {
@@ -995,7 +1008,7 @@
     DKK.bridge.connect().then(function (transport) {
       if (transport) { startHosted(); return; }
       if (host) {
-        // Хост ещё не готов: ждём событие pywebviewready, а если его не будет 15 с — включаем демо-режим.
+        // Хост ещё не готов: ждём событие pywebviewready, а если его не будет 15 с - включаем демо-режим.
         setTimeout(function () {
           if (DKK.bridge.kind) return;
           document.body.classList.remove('hosted');

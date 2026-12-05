@@ -25,6 +25,12 @@
   font-size: 13px;
   line-height: 1;
 }
+.tpl__foreign {
+  flex: none;
+  color: var(--ink-4);
+  font-size: 15px;
+  line-height: 1;
+}
 .tpl--live .tpl__name { color: var(--ink-2); }
 
 /* Заставка на время загрузки */

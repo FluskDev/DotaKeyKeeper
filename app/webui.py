@@ -136,6 +136,7 @@ def _binding_rows(rows: list[KeyRow]) -> list[dict[str, str]]:
     ordered = sorted(
         rows,
         key=lambda row: (
+            1 if row.hero else 0,  # привязки отдельных героев - в конец
             GROUP_ORDER.index(ui_group(row)) if ui_group(row) in GROUP_ORDER else len(GROUP_ORDER),
             row.title.lower(),
         ),
@@ -210,6 +211,23 @@ class Backend:
             self.selected_account_id = preferred if preferred in ids else (ids[0] if ids else None)
         if self.selected_template_id not in [template.id for template in self.templates]:
             self.selected_template_id = None
+        self._drop_foreign_main_templates()
+
+    def _drop_foreign_main_templates(self) -> None:
+        """Убирает привязки основного профиля к шаблонам чужих аккаунтов."""
+        settings = self.storage.load_settings()
+        main_templates = settings.get("main_templates")
+        if not isinstance(main_templates, dict):
+            return
+        owners = {template.id: template.account_id3 for template in self.templates}
+        cleaned = {
+            account_id3: template_id
+            for account_id3, template_id in main_templates.items()
+            if owners.get(template_id) == account_id3
+        }
+        if cleaned != main_templates:
+            settings["main_templates"] = cleaned
+            self.storage.save_settings(settings)
 
     def account(self) -> SteamAccount | None:
         return next((item for item in self.accounts if item.id3 == self.selected_account_id), None)
@@ -302,7 +320,7 @@ class Backend:
                     "id": item.id,
                     "name": item.name,
                     "accountId": item.account_id3,
-                    "accountNick": owner.persona if owner else (item.persona or "—"),
+                    "accountNick": owner.persona if owner else (item.persona or "-"),
                     "created": item.created,
                     "updated": item.updated or None,
                     "files": len(item.entries),
@@ -314,6 +332,7 @@ class Backend:
                         else None
                     ),
                     "main": bool(account and main and main.id == item.id),
+                    "ownAccount": bool(account and item.account_id3 == account.id3),
                 }
             )
 
@@ -391,7 +410,7 @@ class Backend:
             parts.append("изменено: " + ", ".join(CATEGORY_LABELS.get(item, item) for item in categories))
         return {
             "kind": "diff",
-            "text": f"Есть изменения относительно основного профиля «{main.name}» — " + "; ".join(parts),
+            "text": f"Есть изменения относительно основного профиля «{main.name}» - " + "; ".join(parts),
         }
 
     # --- действия ---
@@ -534,8 +553,13 @@ class Backend:
                 return _err("Не выбран шаблон или аккаунт")
             if self.storage.main_template_id(account.id3) == template.id:
                 self.storage.set_main(None, account.id3)
+                self.refresh()
                 return _ok(f"«{template.name}» больше не основной профиль")
-            self.storage.set_main(template, account.id3)
+            try:
+                self.storage.set_main(template, account.id3)
+            except TemplateError as error:
+                return _err(str(error))
+            self.refresh()
             return _ok(f"«{template.name}» назначен основным профилем")
 
         if name == "overwrite":

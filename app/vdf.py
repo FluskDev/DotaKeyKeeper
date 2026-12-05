@@ -1,4 +1,4 @@
-"""Минимальный парсер Valve KeyValues — только чтение."""
+"""Минимальный парсер Valve KeyValues - только чтение."""
 
 from __future__ import annotations
 

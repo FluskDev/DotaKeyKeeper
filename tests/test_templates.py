@@ -271,6 +271,29 @@ def test_list_sorts_by_freshness(account: SteamAccount, storage: Storage):
     assert [item.name for item in storage.list_templates()] == ["Старый", "Новый"]
 
 
+def test_main_template_must_belong_to_account(account: SteamAccount, storage: Storage):
+    template = storage.save_template(account, "Мои")
+    storage.set_main(template, account.id3)
+    assert storage.main_template(account.id3) == template
+
+    with pytest.raises(TemplateError):
+        storage.set_main(template, "999999999")
+
+
+def test_main_template_ignores_foreign_template(account: SteamAccount, storage: Storage):
+    template = storage.save_template(account, "Мои")
+    settings = storage.load_settings()
+    settings.setdefault("main_templates", {})["999999999"] = template.id
+    storage.save_settings(settings)
+
+    assert storage.main_template("999999999") is None
+
+
+def test_changed_categories_empty_for_own_template(account: SteamAccount, storage: Storage):
+    template = storage.save_template(account, "Мои")
+    assert changed_categories(account, template) == []
+
+
 def test_settings_roundtrip(storage: Storage):
     storage.save_settings({"steam_path": "E:/steam", "last_account": "1"})
     assert storage.load_settings() == {"steam_path": "E:/steam", "last_account": "1"}

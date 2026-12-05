@@ -1,7 +1,7 @@
 """Проверка обновлений и самообновление приложения.
 
 Логика: спрашиваем GitHub API о последнем релизе, сравниваем версии, скачиваем
-exe и заменяем текущий файл. Замена запускается после выхода процесса — на Windows
+exe и заменяем текущий файл. Замена запускается после выхода процесса - на Windows
 запущенный .exe нельзя перезаписать.
 """
 
@@ -160,7 +160,7 @@ def install_update(downloaded: Path, target: Path | None = None) -> bool:
     """Заменяет текущий exe на скачанный. Возвращает False, если запущено из исходников."""
     target = target or current_executable()
     if target is None:
-        raise UpdateError("Приложение запущено из исходников — обновление применимо только к .exe")
+        raise UpdateError("Приложение запущено из исходников - обновление применимо только к .exe")
 
     script = _install_script(target, downloaded, os.getpid())
     creation_flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)

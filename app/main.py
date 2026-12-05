@@ -66,7 +66,7 @@ def set_window_icon(window, icon_path: Path) -> None:
     if form is None:
         return
 
-    # 1) Через WinForms самого окна — самый надёжный путь для WebView2.
+    # 1) Через WinForms самого окна - самый надёжный путь для WebView2.
     try:
         from System.Drawing import Icon
 
@@ -140,7 +140,7 @@ def main(argv: list[str] | None = None) -> int:
 
     api = Api(backend)
 
-    # Первое окно — главное: его цикл сообщений держит всё приложение.
+    # Первое окно - главное: его цикл сообщений держит всё приложение.
     # Второе (заставка) pywebview создаёт сразу после него.
     main_window = webview.create_window(
         "Dota Key Keeper",
@@ -158,7 +158,7 @@ def main(argv: list[str] | None = None) -> int:
     splash_window = None
     if not args.no_splash:
         splash_window = webview.create_window(
-            "Dota Key Keeper — загрузка",
+            "Dota Key Keeper - загрузка",
             url=ui_dir().joinpath("splash.html").as_uri(),
             width=SPLASH_WIDTH,
             height=SPLASH_HEIGHT,
@@ -186,7 +186,7 @@ def main(argv: list[str] | None = None) -> int:
     backend.status_sink = push_status
 
     def show_splash() -> None:
-        """Показывает заставку. Пока страница не отрисована, окно скрыто — иначе мелькает чёрное."""
+        """Показывает заставку. Пока страница не отрисована, окно скрыто - иначе мелькает чёрное."""
         if splash_window is None:
             return
         if splash_state["shown_at"] is None:
