@@ -1,0 +1,178 @@
+/* assets/css/extra.css */
+/* Дополнения к дизайну: строка основного профиля, «Текущие настройки», метка основного шаблона, настройки. */
+
+.app {
+  grid-template-rows: 54px auto minmax(0, 1fr) 30px;
+}
+
+.profile {
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--coal-1);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.profile.is-none { color: var(--ink-3); }
+.profile.is-same { color: #A6D3AE; }
+.profile.is-diff {
+  color: #EDB0A4;
+  background: rgba(198, 83, 63, .10);
+}
+
+.tpl__star {
+  flex: none;
+  color: var(--gold);
+  font-size: 13px;
+  line-height: 1;
+}
+.tpl--live .tpl__name { color: var(--ink-2); }
+
+/* Заставка на время загрузки */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  background: var(--coal-0);
+  transition: opacity .2s ease;
+}
+.splash.is-out { opacity: 0; }
+.splash__inner { text-align: center; }
+.splash__logo {
+  width: 96px;
+  height: 96px;
+  margin: 0 auto 18px;
+  object-fit: contain;
+}
+.splash__title {
+  font: 400 30px/1.2 var(--font-display);
+  letter-spacing: .06em;
+  color: var(--ink);
+}
+.splash__text {
+  margin-top: 10px;
+  font-size: 13.5px;
+  color: var(--ink-3);
+}
+.splash__dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 16px;
+}
+.splash__dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+  animation: splash-dot 1.2s ease-in-out infinite;
+}
+.splash__dots i:nth-child(2) { animation-delay: .15s; }
+.splash__dots i:nth-child(3) { animation-delay: .3s; }
+
+@keyframes splash-dot {
+  0%, 80%, 100% { opacity: .25; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash__dots i { animation: none; opacity: .6; }
+  .splash { transition: none; }
+}
+
+/* ── Настройки ──────────────────────────────────────────────────── */
+.settings { padding: 16px 18px; max-width: 720px; }
+
+.srow {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.srow__k { flex: 0 0 190px; color: var(--ink-3); }
+.srow__v {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.sblock { margin-top: 20px; }
+.sblock__title {
+  margin-bottom: 9px;
+  font: 400 11px/1 var(--font-display);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.supd {
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--coal-2);
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.supd.is-new {
+  border-color: rgba(201, 164, 90, .4);
+  background: rgba(201, 164, 90, .1);
+  color: var(--gold-hi);
+}
+.supd__notes {
+  margin: 10px 0 0;
+  padding: 10px 11px;
+  max-height: 190px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--coal-0);
+  font: 400 12px/1.5 var(--font-mono);
+  color: var(--ink-2);
+  white-space: pre-wrap;
+}
+
+.sbtns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 11px; }
+.sbtns .btn { text-decoration: none; }
+
+.sopt {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 0;
+  font-size: 13px;
+  color: var(--ink-2);
+  cursor: pointer;
+  user-select: none;
+}
+.sopt input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--wine);
+  cursor: pointer;
+}
+
+.upd-progress {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--coal-2);
+}
+.upd-progress__bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--gold);
+  width: 0;
+  transition: width .2s ease;
+}
+.upd-progress__text {
+  display: block;
+  margin-top: 7px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
