@@ -304,8 +304,9 @@ class Backend:
             differences = diff_rows(current_rows, target_rows)
             files = self._files_from_template(template)
         else:
+            # В текущих настройках отличий нет: они считаются только для шаблона.
             bindings = _binding_rows(current_rows)
-            differences = diff_rows(current_rows, self._template_rows(main)) if main else []
+            differences = []
             files = self._files_from_account(account)
 
         templates: list[dict[str, Any]] = []
@@ -366,7 +367,7 @@ class Backend:
                 "size": sum(item["size"] for item in current_files),
             },
             "rollback": rollback,
-            "profile": self._profile(account, main, current_rows),
+            "profile": self._profile(account, template, current_rows),
             "settings": self._settings(),
         }
 
@@ -393,16 +394,16 @@ class Backend:
         }
 
     def _profile(
-        self, account: SteamAccount | None, main: Template | None, current_rows: list[KeyRow]
+        self, account: SteamAccount | None, template: Template | None, current_rows: list[KeyRow]
     ) -> dict[str, str]:
-        if account is None:
+        # Полоса статуса живёт только рядом с открытым шаблоном:
+        # в текущих настройках показывать нечего.
+        if account is None or template is None:
             return {"kind": "none", "text": ""}
-        if main is None:
-            return {"kind": "none", "text": "Основной профиль не выбран"}
-        differences = diff_rows(current_rows, self._template_rows(main))
-        categories = changed_categories(account, main)
+        differences = diff_rows(current_rows, self._template_rows(template))
+        categories = changed_categories(account, template)
         if not differences and not categories:
-            return {"kind": "same", "text": f"Совпадает с основным профилем «{main.name}»"}
+            return {"kind": "same", "text": f"Совпадает с шаблоном \"{template.name}\""}
         parts: list[str] = []
         if differences:
             parts.append(f"отличий в раскладке: {len(differences)}")
@@ -410,7 +411,7 @@ class Backend:
             parts.append("изменено: " + ", ".join(CATEGORY_LABELS.get(item, item) for item in categories))
         return {
             "kind": "diff",
-            "text": f"Есть изменения относительно основного профиля «{main.name}» - " + "; ".join(parts),
+            "text": f"Есть изменения относительно шаблона \"{template.name}\" - " + "; ".join(parts),
         }
 
     # --- действия ---
@@ -474,7 +475,7 @@ class Backend:
             template = self.storage.save_template(account, title)
             self.refresh()
             self.selected_template_id = template.id
-            return _ok(f"Шаблон «{template.name}» сохранён")
+            return _ok(f"Шаблон \"{template.name}\" сохранён")
 
         if name == "apply":
             template = self._template_by_id(payload.get("templateId"))
@@ -501,7 +502,7 @@ class Backend:
             latest = backups[0]
             name = latest.applied_template or "шаблона"
             self.storage.restore_backup(latest, account, game_check=self.game_check)
-            return _ok(f"Вернули настройки до применения «{name}»")
+            return _ok(f"Вернули настройки до применения \"{name}\"")
 
         if name == "rename":
             template = self._template_by_id(payload.get("templateId"))
@@ -520,7 +521,7 @@ class Backend:
                 return _err("Шаблон не найден")
             self.storage.delete(template)
             self.refresh()
-            return _ok(f"Шаблон «{template.name}» удалён")
+            return _ok(f"Шаблон \"{template.name}\" удалён")
 
         if name == "export":
             template = self._template_by_id(payload.get("templateId"))
@@ -544,7 +545,7 @@ class Backend:
             template = self.storage.import_template(Path(source))
             self.refresh()
             self.selected_template_id = template.id
-            return _ok(f"Импортирован шаблон «{template.name}»")
+            return _ok(f"Импортирован шаблон \"{template.name}\"")
 
         if name == "set-main":
             template = self._template_by_id(payload.get("templateId"))
@@ -554,13 +555,13 @@ class Backend:
             if self.storage.main_template_id(account.id3) == template.id:
                 self.storage.set_main(None, account.id3)
                 self.refresh()
-                return _ok(f"«{template.name}» больше не основной профиль")
+                return _ok(f"\"{template.name}\" больше не основной профиль")
             try:
                 self.storage.set_main(template, account.id3)
             except TemplateError as error:
                 return _err(str(error))
             self.refresh()
-            return _ok(f"«{template.name}» назначен основным профилем")
+            return _ok(f"\"{template.name}\" назначен основным профилем")
 
         if name == "overwrite":
             template = self._template_by_id(payload.get("templateId"))
@@ -569,7 +570,7 @@ class Backend:
                 return _err("Не выбран шаблон или аккаунт")
             updated = self.storage.overwrite(template, account)
             self.refresh()
-            return _ok(f"Шаблон «{updated.name}» перезаписан текущими настройками игры")
+            return _ok(f"Шаблон \"{updated.name}\" перезаписан текущими настройками игры")
 
         if name == "check-updates":
             return self._check_updates()

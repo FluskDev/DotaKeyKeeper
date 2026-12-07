@@ -29,7 +29,7 @@
     return { group: group, action: action, key: key, mod: mod || '', mode: mode || 'Обычный' };
   }
 
-  // «Моя раскладка» - эталон
+  // "Моя раскладка" - эталон
   var BASE = [
     b('Герой', 'Способность 1', 'Q', '', 'Быстрое применение'),
     b('Герой', 'Способность 2', 'W', '', 'Быстрое применение'),
@@ -175,14 +175,13 @@
     });
   }
 
-  function profileOf(acc, current, main) {
-    if (!acc) return { kind: 'none', text: '' };
-    if (!main) return { kind: 'none', text: 'Основной профиль не выбран' };
-    var d = diffOf(current, main.bindings);
-    if (!d.length) return { kind: 'same', text: 'Совпадает с основным профилем «' + main.name + '»' };
+  function profileOf(acc, current, tpl) {
+    if (!acc || !tpl) return { kind: 'none', text: '' };
+    var d = diffOf(current, tpl.bindings);
+    if (!d.length) return { kind: 'same', text: 'Совпадает с шаблоном "' + tpl.name + '"' };
     return {
       kind: 'diff',
-      text: 'Есть изменения относительно основного профиля «' + main.name + '» - отличий в раскладке: ' + d.length
+      text: 'Есть изменения относительно шаблона "' + tpl.name + '" - отличий в раскладке: ' + d.length
     };
   }
 
@@ -190,7 +189,6 @@
     var tpl = templateById(db.selectedTemplateId);
     var acc = accountById(db.selectedAccountId);
     var current = acc ? db.current[acc.id] || [] : [];
-    var main = db.mainId ? templateById(db.mainId) : null;
     return {
       steamPath: db.steamPath,
       accounts: db.accounts.map(function (a) { return { id: a.id, nick: a.nick, active: !!a.active }; }),
@@ -215,11 +213,11 @@
       selectedTemplateId: tpl ? tpl.id : null,
       live: !tpl,
       bindings: sortBindings(tpl ? tpl.bindings : current),
-      diff: tpl && acc ? diffOf(current, tpl.bindings) : (main && acc ? diffOf(current, main.bindings) : []),
+      diff: tpl && acc ? diffOf(current, tpl.bindings) : [],
       files: copy(FILES),
       current: { files: FILES.length, size: TOTAL_SIZE },
       rollback: db.backup ? { label: db.backup.label, templateName: db.backup.templateName } : null,
-      profile: profileOf(acc, current, main)
+      profile: profileOf(acc, current, tpl)
     };
   }
 
@@ -281,7 +279,7 @@
         var mt = templateById(p.templateId);
         if (!mt) return done(err('Шаблон не найден'));
         db.mainId = db.mainId === mt.id ? null : mt.id;
-        return done(ok(db.mainId ? '«' + mt.name + '» назначен основным профилем' : '«' + mt.name + '» больше не основной профиль'));
+        return done(ok(db.mainId ? '"' + mt.name + '" назначен основным профилем' : '"' + mt.name + '" больше не основной профиль'));
       }
 
       case 'overwrite': {
@@ -290,7 +288,7 @@
         if (!ow || !oa) return done(err('Не выбран шаблон или аккаунт'));
         ow.bindings = copy(db.current[oa.id] || []);
         ow.updated = nowIso();
-        return done(ok('Шаблон «' + ow.name + '» перезаписан текущими настройками игры'));
+        return done(ok('Шаблон "' + ow.name + '" перезаписан текущими настройками игры'));
       }
 
       case 'save-current': {
@@ -335,7 +333,7 @@
         db.current[db.backup.accountId] = copy(db.backup.bindings);
         var nm = db.backup.templateName;
         db.backup = null;
-        return done(ok('Вернули настройки до применения «' + nm + '»'));
+        return done(ok('Вернули настройки до применения "' + nm + '"'));
       }
 
       case 'rename': {
@@ -355,13 +353,13 @@
         if (db.selectedTemplateId === dt.id) {
           db.selectedTemplateId = db.templates.length ? db.templates[0].id : null;
         }
-        return done(ok('Шаблон «' + dt.name + '» удалён'));
+        return done(ok('Шаблон "' + dt.name + '" удалён'));
       }
 
       case 'export': {
         var et = templateById(p.templateId);
         if (!et) return done(err('Шаблон не найден'));
-        return done(ok('Экспорт: «' + et.name + '.dkk»'));
+        return done(ok('Экспорт: "' + et.name + '.dkk"'));
       }
 
       case 'import': {
@@ -376,7 +374,7 @@
         };
         db.templates.unshift(it);
         db.selectedTemplateId = it.id;
-        return done(ok('Импортирован шаблон «' + it.name + '»'));
+        return done(ok('Импортирован шаблон "' + it.name + '"'));
       }
 
       default:

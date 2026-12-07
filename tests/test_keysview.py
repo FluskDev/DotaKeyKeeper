@@ -73,5 +73,22 @@ def test_diff_is_empty_for_identical_layouts():
     assert diff_rows(_rows(), _rows()) == []
 
 
+def test_missing_mode_and_none_modifier_are_defaults():
+    """Игра пишет "Mode" "0" и "Modifier" "None" только в новом формате файла."""
+    without_mode = KEYS_SAMPLE.replace('\t\t\t"Mode"\t\t"0"\n\t\t}\n\t\t"HeroAttack"', '\t\t}\n\t\t"HeroAttack"')
+    assert diff_rows(_rows(), _rows(without_mode)) == []
+
+    without = without_mode.replace('\t\t\t"Modifier"\t\t"ALT"\n', '')
+    explicit = without_mode.replace('"Modifier"\t\t"ALT"', '"Modifier"\t\t"None"')
+    assert diff_rows(_rows(without), _rows(explicit)) == []
+
+
+def test_mode_and_modifier_are_normalized():
+    rows = _rows(KEYS_SAMPLE.replace('\t\t\t"Mode"\t\t"0"\n\t\t}\n\t\t"HeroAttack"', '\t\t}\n\t\t"HeroAttack"'))
+    assert _find(rows, GROUP_MAIN, "AbilityPrimary1").mode == "0"
+    rows = _rows(KEYS_SAMPLE.replace('"Modifier"\t\t"ALT"', '"Modifier"\t\t"None"'))
+    assert _find(rows, GROUP_MAIN, "AbilityPrimary1AutoCast").modifier == ""
+
+
 def test_broken_input_does_not_raise():
     assert build_rows(b'"KeyBindings"\n{\n', b"\x00\x01garbage") == []

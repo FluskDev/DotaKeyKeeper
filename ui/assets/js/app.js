@@ -239,7 +239,7 @@
       '<div class="tpl__name"><span>Текущие настройки</span></div>' +
       '<div class="tpl__meta"><span>то, что сейчас в игре</span></div></div>';
     if (!store.templates.length) {
-      list.innerHTML = liveRow + '<div class="list-empty"><b>Шаблонов пока нет</b>Нажмите «Сохранить текущие», чтобы забрать раскладку с аккаунта, или «Импорт…».</div>';
+      list.innerHTML = liveRow + '<div class="list-empty"><b>Шаблонов пока нет</b>Нажмите "Сохранить текущие", чтобы забрать раскладку с аккаунта, или "Импорт…".</div>';
     } else {
       list.innerHTML = liveRow + store.templates.map(function (t) {
         var sel = t.id === store.selectedTemplateId;
@@ -265,9 +265,9 @@
 
     $('#btnSave').disabled = !selectedAccount();
     $('#btnApply').disabled = !tpl || running;
-    $('#btnApply').title = running ? 'Dota 2 запущена - применение недоступно' : (tpl ? 'Применить шаблон «' + tpl.name + '»' : 'Выберите шаблон');
+    $('#btnApply').title = running ? 'Dota 2 запущена - применение недоступно' : (tpl ? 'Применить шаблон "' + tpl.name + '"' : 'Выберите шаблон');
     $('#btnRollback').disabled = !store.rollback || running;
-    $('#btnRollback').title = running ? 'Dota 2 запущена - применение недоступно' : (store.rollback ? 'Вернуть настройки до применения «' + store.rollback.templateName + '»' : 'Точки возврата нет');
+    $('#btnRollback').title = running ? 'Dota 2 запущена - применение недоступно' : (store.rollback ? 'Вернуть настройки до применения "' + store.rollback.templateName + '"' : 'Точки возврата нет');
     $('#btnRename').disabled = !tpl;
     $('#btnDelete').disabled = !tpl;
     $('#btnExport').disabled = !tpl;
@@ -301,15 +301,11 @@
     var live = store.live && !tpl;
     var filesCtx = store.files.length + ' ' + plural(store.files.length, FILES) + ' · ' + fmtSize(totalSize(store.files));
     var ctx = '';
-    if (tpl && ui.tab === 'layout') ctx = 'Шаблон <b>«' + esc(tpl.name) + '»</b>';
+    if (tpl && ui.tab === 'layout') ctx = 'Шаблон <b>"' + esc(tpl.name) + '"</b>';
     else if (tpl && ui.tab === 'diff') ctx = store.diff.length ? legendHtml() : 'Отличий нет';
     else if (tpl && ui.tab === 'files') ctx = filesCtx;
     else if (live && ui.tab === 'layout') ctx = '<b>Текущие настройки</b> на аккаунте';
-    else if (live && ui.tab === 'diff') {
-      ctx = !store.profile || store.profile.kind === 'none'
-        ? 'Основной профиль не выбран'
-        : (store.diff.length ? legendHtml() : 'Отличий от основного профиля нет');
-    }
+    else if (live && ui.tab === 'diff') ctx = 'Отличия считаются относительно выбранного шаблона';
     else if (live && ui.tab === 'files') ctx = filesCtx;
     $('#tabCtx').innerHTML = ctx;
     $('#search').placeholder = ui.tab === 'files' ? 'Поиск по файлу' : 'Поиск по действию';
@@ -340,7 +336,7 @@
   }
 
   function noResultsState() {
-    return emptyState('Ничего не найдено', 'По запросу «' + esc(ui.query) + '» строк нет.',
+    return emptyState('Ничего не найдено', 'По запросу "' + esc(ui.query) + '" строк нет.',
       '<button type="button" class="btn" data-act="clear-search">Показать все</button>');
   }
 
@@ -377,17 +373,14 @@
 
   function diffTable() {
     var live = store.live && !selectedTemplate();
+    if (live) {
+      return emptyState('Отличия считаются относительно шаблона',
+        'Откройте шаблон в списке слева - тогда будет видно, чем он отличается от текущих настроек.');
+    }
     if (!store.diff.length) {
-      if (live && (!store.profile || store.profile.kind === 'none')) {
-        return '<div class="empty"><div class="empty__title">Основной профиль не выбран</div>' +
-          '<div class="empty__text">Отметьте шаблон как основной - тогда здесь будет видно, ' +
-          'что настройки на аккаунте разошлись с ним.</div></div>';
-      }
       return '<div class="empty"><div class="empty__ok"><svg class="ico"><use href="#i-check"/></svg></div>' +
-        '<div class="empty__title">' + (live ? 'Совпадает с основным профилем' : 'Настройки совпадают с шаблоном') + '</div>' +
-        '<div class="empty__text">' + (live
-          ? 'Раскладка на аккаунте такая же, как в основном профиле.'
-          : 'Применять нечего: раскладка на аккаунте уже такая же, как в шаблоне.') + '</div></div>';
+        '<div class="empty__title">Настройки совпадают с шаблоном</div>' +
+        '<div class="empty__text">Применять нечего: раскладка на аккаунте уже такая же, как в шаблоне.</div></div>';
     }
     var rows = store.diff.filter(function (d) { return matches(d.action) || matches(d.group); });
     if (!rows.length) return noResultsState();
@@ -536,10 +529,10 @@
         '<span class="cat__size">' + (g.count ? fmtSize(g.size) : '') + '</span></label>';
     }).join('');
 
-    var body = '<p class="dlg-lead">Шаблон <b>«' + esc(t.name) + '»</b> будет записан в настройки аккаунта <b>' + esc(acc ? acc.nick : '-') + '</b>' +
+    var body = '<p class="dlg-lead">Шаблон <b>"' + esc(t.name) + '"</b> будет записан в настройки аккаунта <b>' + esc(acc ? acc.nick : '-') + '</b>' +
       (acc ? ' (ID&nbsp;' + esc(acc.id) + ')' : '') + '.</p>' +
       '<div style="margin-top:12px">' + rows + '</div>' +
-      '<p class="dlg-note">Перед записью сохраняется точка возврата: «Вернуть как было» вернёт то, что лежит на аккаунте сейчас.</p>';
+      '<p class="dlg-note">Перед записью сохраняется точка возврата: "Вернуть как было" вернёт то, что лежит на аккаунте сейчас.</p>';
     var foot = '<button type="button" class="btn" data-dlg="cancel">Отмена</button>' +
       '<button type="button" class="btn btn--wine" data-dlg="apply" data-autofocus></button>';
     return dlg('Применить шаблон', body, foot);
@@ -551,7 +544,7 @@
     var value = save ? (acc ? acc.nick : 'Раскладка') + ' - ' + todayShort() : data.template.name;
     var lead = save
       ? 'Шаблон заберёт раскладку и настройки с аккаунта <b>' + esc(acc ? acc.nick : '-') + '</b>.'
-      : 'Новое название для шаблона <b>«' + esc(data.template.name) + '»</b>.';
+      : 'Новое название для шаблона <b>"' + esc(data.template.name) + '"</b>.';
     var files = store.current && store.current.files != null ? store.current.files : store.files.length;
     var size = store.current && store.current.size != null ? store.current.size : totalSize(store.files);
     var note = save && files ? '<p class="dlg-note">Файлов: ' + files + ' · ' + fmtSize(size) + '</p>' : '';
@@ -567,7 +560,7 @@
   function deleteDialog(data) {
     var t = data.template;
     var meta = t.files ? ' (' + t.files + ' ' + plural(t.files, FILES) + ', ' + fmtSize(t.size) + ')' : '';
-    var body = '<p class="dlg-lead">Шаблон <b>«' + esc(t.name) + '»</b> будет удалён вместе с файлами' + meta + '.</p>' +
+    var body = '<p class="dlg-lead">Шаблон <b>"' + esc(t.name) + '"</b> будет удалён вместе с файлами' + meta + '.</p>' +
       '<p class="dlg-note">Отменить удаление нельзя. Настройки на аккаунте и точка возврата не затрагиваются.</p>';
     var foot = '<button type="button" class="btn" data-dlg="cancel" data-autofocus>Отмена</button>' +
       '<button type="button" class="btn btn--danger" data-dlg="delete">Удалить</button>';
@@ -577,7 +570,7 @@
   function videoDialog(data) {
     var t = data.template;
     var vi = t.videoInfo || DEFAULT_VIDEO;
-    var body = '<p class="dlg-lead">В шаблоне <b>«' + esc(t.name) + '»</b> видео-настройки сохранены на другом компьютере.</p>' +
+    var body = '<p class="dlg-lead">В шаблоне <b>"' + esc(t.name) + '"</b> видео-настройки сохранены на другом компьютере.</p>' +
       '<dl class="cmp"><dt>В шаблоне</dt><dd>' + esc(vi.saved || 'неизвестно') + '</dd>' +
       '<dt>На этом компьютере</dt><dd>' + esc(vi.local || 'неизвестно') + '</dd></dl>' +
       '<p class="dlg-note dlg-note--warn">После применения игра может сбросить разрешение и частоту обновления.</p>';
@@ -589,7 +582,7 @@
 
   function overwriteDialog(data) {
     var t = data.template;
-    var body = '<p class="dlg-lead">Содержимое шаблона <b>«' + esc(t.name) + '»</b> будет заменено текущими настройками игры.</p>' +
+    var body = '<p class="dlg-lead">Содержимое шаблона <b>"' + esc(t.name) + '"</b> будет заменено текущими настройками игры.</p>' +
       '<p class="dlg-note">Название и дата создания сохранятся. Прежнее содержимое шаблона восстановить нельзя.</p>';
     var foot = '<button type="button" class="btn" data-dlg="cancel" data-autofocus>Отмена</button>' +
       '<button type="button" class="btn btn--wine" data-dlg="overwrite">Перезаписать</button>';

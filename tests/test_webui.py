@@ -60,7 +60,8 @@ def test_initial_state_shows_live_settings(backend: webui.Backend):
     assert state["templates"] == []
     assert state["selectedTemplateId"] is None
     assert state["live"] is True
-    assert state["profile"] == {"kind": "none", "text": "Основной профиль не выбран"}
+    assert state["profile"] == {"kind": "none", "text": ""}
+    assert state["diff"] == []
     assert state["rollback"] is None
 
     bindings = state["bindings"]
@@ -182,19 +183,23 @@ def test_main_profile_overwrite_and_diff(backend: webui.Backend, account):
     assert row["kind"] in {"changed", "only-now", "only-tpl"}
     assert set(row) == {"action", "group", "kind", "now", "tpl"}
 
+    # В текущих настройках отличий нет: они считаются только для открытого шаблона.
     live = call(backend, "select-template", {"templateId": None})["state"]
     assert live["live"] is True
-    assert live["diff"] == changed["diff"]
+    assert live["diff"] == []
+    assert live["profile"] == {"kind": "none", "text": ""}
 
     overwritten = call(backend, "overwrite", {"templateId": template_id})
     assert overwritten["status"]["kind"] == "ok"
-    assert overwritten["state"]["profile"]["kind"] == "same"
     assert overwritten["state"]["templates"][0]["updated"]
     assert overwritten["state"]["diff"] == []
 
+    back = call(backend, "select-template", {"templateId": template_id})["state"]
+    assert back["profile"]["kind"] == "same"
+    assert back["diff"] == []
+
     removed = call(backend, "set-main", {"templateId": template_id})["state"]
     assert removed["templates"][0]["main"] is False
-    assert removed["profile"]["kind"] == "none"
 
 
 def test_backend_drops_foreign_main_template(storage: Storage, steam_dir: Path, monkeypatch):
