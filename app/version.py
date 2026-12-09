@@ -1,7 +1,7 @@
 """Версия приложения и параметры публикации."""
 
 APP_NAME = "Dota Key Keeper"
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 REPO = "FluskDev/DotaKeyKeeper"
 REPO_URL = f"https://github.com/{REPO}"
 RELEASES_URL = f"{REPO_URL}/releases"
