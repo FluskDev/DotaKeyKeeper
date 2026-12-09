@@ -92,3 +92,18 @@ def test_mode_and_modifier_are_normalized():
 
 def test_broken_input_does_not_raise():
     assert build_rows(b'"KeyBindings"\n{\n', b"\x00\x01garbage") == []
+
+
+def test_rows_from_real_layout_with_lone_backslash():
+    """Файл раскладки, где игра написала клавишу "\" без экранирования."""
+    keys = (
+        '"KeyBindings"\n{\n\t"Keys"\n\t{\n\t\t"Console"\n\t\t{\n\t\t\t"Key"\t\t"\\"\n\t\t}\n'
+        '\t\t"AbilityPrimary1"\n\t\t{\n\t\t\t"Key"\t\t"Q"\n\t\t}\n\t}\n}\n'
+    )
+    engine = '"config"\n{\n\t"bindings"\n\t{\n\t\t"\\"\t\t"toggleconsole"\n\t}\n}\n'
+    rows = build_rows(keys.encode("utf-8"), engine.encode("utf-8"))
+
+    console = _find(rows, GROUP_MAIN, "Console")
+    assert console.key == "\\"
+    assert _find(rows, GROUP_MAIN, "AbilityPrimary1").key == "Q"
+    assert _find(rows, GROUP_ENGINE, "\\").title == "toggleconsole"

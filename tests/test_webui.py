@@ -305,6 +305,61 @@ def test_select_account_is_remembered(backend: webui.Backend, storage: Storage):
     assert call(backend, "select-account", {"accountId": "нет"})["status"]["kind"] == "err"
 
 
+def test_account_without_files_gets_explanation(backend: webui.Backend):
+    """Аккаунт без файлов настроек: вместо молчаливых нулей - объяснение."""
+    state = call(backend, "select-account", {"accountId": "222222222"})["state"]
+
+    assert state["bindings"] == []
+    assert state["files"] == []
+    assert state["current"]["files"] == 0
+    assert state["current"]["path"].endswith("222222222\\570")
+
+    notice = state["current"]["notice"]
+    assert notice
+    assert "222222222" in notice
+    assert "Steam Cloud" in notice
+    assert "примените шаблон" in notice
+
+
+def test_account_with_files_has_no_notice(backend: webui.Backend):
+    state = backend.build_state()
+    assert state["current"]["notice"] == ""
+    assert state["current"]["files"] == 7
+
+
+def test_notice_lists_missing_categories(backend: webui.Backend, account):
+    (account.path / "remote/cfg/dotakeys_personal.lst").unlink()
+    state = backend.build_state()
+
+    notice = state["current"]["notice"]
+    assert notice.startswith("Нет файлов:")
+    assert "Кнопки" in notice
+    # Остальные категории на месте - про них в тексте не упоминаем.
+    assert "Видео" not in notice
+
+
+def test_apply_creates_missing_files(storage: Storage, steam_dir: Path, monkeypatch):
+    """Подсказка обещает, что применение шаблона создаст недостающие файлы."""
+    monkeypatch.setattr(webui.steam, "active_user_id3", lambda: ID3_MAIN)
+    backend = webui.Backend(storage, steam_dir, dialogs=None, game_check=lambda: False)
+    template_id = call(backend, "save-current", {"name": "Мои"})["state"]["templates"][0]["id"]
+
+    # Аккаунт без файлов настроек.
+    empty = steam_dir / "userdata" / ID3_SECOND / "570"
+    for path in empty.rglob("*"):
+        if path.is_file():
+            path.unlink()
+    backend.selected_account_id = ID3_SECOND
+
+    result = call(backend, "apply", {"templateId": template_id, "categories": ["keys"]})
+    assert result["status"]["kind"] == "ok"
+    assert (empty / "remote/cfg/dotakeys_personal.lst").is_file()
+
+    state = call(backend, "refresh")["state"]
+    assert state["bindings"]
+    assert state["current"]["notice"] == ""
+
+
 def test_unknown_action_and_broken_json(backend: webui.Backend):
     assert call(backend, "wat")["status"]["kind"] == "err"
     result = json.loads(backend.dispatch("не json"))

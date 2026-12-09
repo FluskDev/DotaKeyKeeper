@@ -340,11 +340,31 @@
       '<button type="button" class="btn" data-act="clear-search">Показать все</button>');
   }
 
+  /* Пояснение, когда файлов настроек Dota 2 на аккаунте нет. */
+  function noticeBanner() {
+    var cur = store.current || {};
+    if (!cur.notice) return '';
+    var path = cur.path
+      ? '<div class="notice__path">Папка: <span class="mono">' + esc(cur.path) + '</span></div>'
+      : '';
+    return '<div class="notice"><div class="notice__ico"><svg class="ico"><use href="#i-alert"/></svg></div>' +
+      '<div class="notice__body"><div class="notice__text">' + esc(cur.notice) + '</div>' + path + '</div></div>';
+  }
+
+  function isLive() {
+    return !!(store.live && !selectedTemplate());
+  }
+
   function layoutTable() {
     var rows = store.bindings.filter(function (b) {
       return matches(b.action) || matches(b.group) || matches(b.key) || matches(b.mod) || matches(b.mode);
     });
-    if (!rows.length) return ui.query ? noResultsState() : emptyState('В шаблоне нет привязок', 'Файл раскладки пуст или не читается.');
+    if (!rows.length) {
+      if (ui.query) return noResultsState();
+      return isLive()
+        ? emptyState('На аккаунте нет привязок', 'Файл раскладки не найден или пуст.')
+        : emptyState('В шаблоне нет привязок', 'Файл раскладки пуст или не читается.');
+    }
 
     var html = '<table class="tbl"><colgroup><col style="width:150px"><col><col style="width:118px"><col style="width:136px"><col style="width:206px"></colgroup>' +
       '<thead><tr><th>Группа</th><th>Действие</th><th>Клавиша</th><th>Модификатор</th><th>Режим</th></tr></thead><tbody>';
@@ -401,7 +421,11 @@
   }
 
   function filesTable() {
-    if (!store.files.length) return emptyState('В шаблоне нет файлов', 'Шаблон пуст.');
+    if (!store.files.length) {
+      return isLive()
+        ? emptyState('На аккаунте нет файлов', 'Файлы настроек Dota 2 не найдены.')
+        : emptyState('В шаблоне нет файлов', 'Шаблон пуст.');
+    }
     var rows = store.files.filter(function (f) {
       return matches(f.name) || matches(f.path) || matches(CAT_LABEL[f.category]);
     }).sort(function (a, c) { return CATS.indexOf(a.category) - CATS.indexOf(c.category); });
@@ -486,6 +510,9 @@
     else if (ui.tab === 'diff') html = diffTable();
     else if (ui.tab === 'files') html = filesTable();
     else html = layoutTable();
+    // Пояснение о пустом аккаунте - только в режиме "Текущие настройки":
+    // с открытым шаблоном его состав показывает сам раздел "Состав".
+    if (isLive()) html = noticeBanner() + html;
     if (panel.dataset.html !== html) {
       panel.innerHTML = html;
       panel.dataset.html = html;

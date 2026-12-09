@@ -16,12 +16,12 @@ from .steam import SteamAccount
 from .templates import (
     CATEGORY_LABELS,
     ENTRIES,
+    Entry,
     Storage,
     Template,
     TemplateError,
     changed_categories,
-    read_account_entry,
-    read_account_path,
+    read_account_entries,
     read_video_device,
 )
 from .version import APP_NAME, REPO_URL, VERSION
@@ -29,6 +29,10 @@ from .version import APP_NAME, REPO_URL, VERSION
 KEYS_REL = "remote/cfg/dotakeys_personal.lst"
 ENGINE_REL = "remote/user_keys.vcfg"
 VIDEO_REL = "local/cfg/video.txt"
+
+# Файлы раскладки: без них раздел "Раскладка" пуст. Остальные категории
+# можно потерять без последствий - их состав виден в разделе "Состав".
+ESSENTIAL_PATHS = (KEYS_REL, ENGINE_REL)
 
 TO_UI_CATEGORY = {"keys": "keys", "gameplay": "game", "video": "video", "guides": "guides", "legacy": "legacy"}
 FROM_UI_CATEGORY = {value: key for key, value in TO_UI_CATEGORY.items()}
@@ -241,13 +245,10 @@ class Backend:
             return template.read_entry(relative)
         return None
 
-    def _account_rows(self, account: SteamAccount | None) -> list[KeyRow]:
-        if account is None:
-            return []
-        return build_rows(
-            read_account_path(account.path, KEYS_REL),
-            read_account_path(account.path, ENGINE_REL),
-        )
+    def _account_rows(self, captured: list[tuple[Entry, bytes]]) -> list[KeyRow]:
+        keys = next((data for entry, data in captured if entry.path == KEYS_REL), None)
+        engine = next((data for entry, data in captured if entry.path == ENGINE_REL), None)
+        return build_rows(keys, engine)
 
     def _template_rows(self, template: Template) -> list[KeyRow]:
         return build_rows(
@@ -271,14 +272,9 @@ class Backend:
         return result
 
     @staticmethod
-    def _files_from_account(account: SteamAccount | None) -> list[dict[str, Any]]:
-        if account is None:
-            return []
+    def _files_from_entries(captured: list[tuple[Entry, bytes]]) -> list[dict[str, Any]]:
         result: list[dict[str, Any]] = []
-        for entry in ENTRIES:
-            data = read_account_entry(account.path, entry)
-            if data is None:
-                continue
+        for entry, data in captured:
             directory, _, name = entry.path.rpartition("/")
             result.append(
                 {
@@ -290,13 +286,40 @@ class Backend:
             )
         return result
 
+    @staticmethod
+    def _account_notice(account: SteamAccount | None, captured: list[tuple[Entry, bytes]]) -> str:
+        """Объясняет, почему на аккаунте нет настроек Dota 2."""
+        if account is None:
+            return ""
+        if not captured:
+            return (
+                f"На аккаунте ID {account.id3} нет файлов настроек Dota 2. "
+                "Чтобы начать: запустите Dota 2 и выйдите из игры - игра запишет свои настройки; "
+                "или примените шаблон - он создаст эти файлы. "
+                "Если настройки были на другом ПК, проверьте синхронизацию Steam Cloud "
+                "(Steam -> Настройки -> Cloud -> Dota 2 -> Восстановить)."
+            )
+        found = {entry.path for entry, _ in captured}
+        labels: list[str] = []
+        for entry in ENTRIES:
+            if entry.path not in ESSENTIAL_PATHS or entry.path in found:
+                continue
+            label = CATEGORY_LABELS.get(entry.category, entry.category)
+            if label not in labels:
+                labels.append(label)
+        if not labels:
+            return ""
+        return "Нет файлов: " + ", ".join(labels) + "."
+
     # --- состояние ---
 
     def build_state(self) -> dict[str, Any]:
         account = self.account()
         template = self.template()
         main = self.storage.main_template(account.id3) if account else None
-        current_rows = self._account_rows(account)
+        captured = read_account_entries(account.path) if account else []
+        current_rows = self._account_rows(captured)
+        current_files = self._files_from_entries(captured)
 
         if template is not None:
             target_rows = self._template_rows(template)
@@ -307,13 +330,13 @@ class Backend:
             # В текущих настройках отличий нет: они считаются только для шаблона.
             bindings = _binding_rows(current_rows)
             differences = []
-            files = self._files_from_account(account)
+            files = current_files
 
         templates: list[dict[str, Any]] = []
         for item in self.templates:
             owner = next((acc for acc in self.accounts if acc.id3 == item.account_id3), None)
             saved_video = item.read_entry(VIDEO_REL) if any(e["path"] == VIDEO_REL for e in item.entries) else None
-            local_video = read_account_path(account.path, VIDEO_REL) if account else None
+            local_video = next((data for entry, data in captured if entry.path == VIDEO_REL), None)
             saved_device = read_video_device(saved_video) if saved_video else None
             local_device = read_video_device(local_video) if local_video else None
             templates.append(
@@ -337,7 +360,6 @@ class Backend:
                 }
             )
 
-        current_files = self._files_from_account(account)
         rollback = None
         if account is not None:
             backups = self.storage.list_backups(account.id3)
@@ -365,6 +387,8 @@ class Backend:
             "current": {
                 "files": len(current_files),
                 "size": sum(item["size"] for item in current_files),
+                "path": str(account.path) if account else "",
+                "notice": self._account_notice(account, captured),
             },
             "rollback": rollback,
             "profile": self._profile(account, template, current_rows),

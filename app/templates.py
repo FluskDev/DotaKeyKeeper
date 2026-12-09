@@ -239,7 +239,8 @@ def _build_manifest(
     }
 
 
-def _capture(account_dir: Path) -> list[tuple[Entry, bytes]]:
+def read_account_entries(account_dir: Path) -> list[tuple[Entry, bytes]]:
+    """Записи аккаунта, файлы которых удалось прочитать."""
     captured: list[tuple[Entry, bytes]] = []
     for entry in ENTRIES:
         data = read_account_entry(account_dir, entry)
@@ -294,7 +295,7 @@ class Storage:
         return found
 
     def save_template(self, account: SteamAccount, name: str) -> Template:
-        captured = _capture(account.path)
+        captured = read_account_entries(account.path)
         if not any(entry.path == KEYS_ENTRY_PATH for entry, _ in captured):
             raise TemplateError("В аккаунте не найден файл раскладки dotakeys_personal.lst")
         self.ensure()
@@ -309,7 +310,7 @@ class Storage:
 
     def overwrite(self, template: Template, account: SteamAccount) -> Template:
         """Перезаписывает шаблон текущими настройками аккаунта, сохраняя имя и id."""
-        captured = _capture(account.path)
+        captured = read_account_entries(account.path)
         if not any(entry.path == KEYS_ENTRY_PATH for entry, _ in captured):
             raise TemplateError("В аккаунте не найден файл раскладки dotakeys_personal.lst")
         manifest = _build_manifest(template.id, template.name, account.id3, account.persona, captured)
@@ -370,7 +371,7 @@ class Storage:
     # --- бэкапы и применение ---
 
     def backup(self, account: SteamAccount, applied_template: str | None = None) -> Path:
-        captured = _capture(account.path)
+        captured = read_account_entries(account.path)
         self.ensure()
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
         backup_id = f"{stamp}_{account.id3}_{uuid.uuid4().hex[:6]}"

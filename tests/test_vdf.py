@@ -30,3 +30,20 @@ def test_unclosed_quote_raises():
 def test_binary_garbage_raises_vdf_error():
     with pytest.raises(vdf.VdfError):
         vdf.parse_bytes(b'VBKV1/kE\x00HeroBuildConfig')
+
+
+def test_parses_lone_backslash_value():
+    """Игра пишет клавишу "\" без экранирования - такой файл тоже нужно читать."""
+    text = '"KeyBindings"\n{\n\t"Keys"\n\t{\n\t\t"Console"\n\t\t{\n\t\t\t"Key"\t\t"\\"\n\t\t}\n\t}\n}\n'
+    parsed = vdf.parse(text)
+    assert parsed["KeyBindings"]["Keys"]["Console"]["Key"] == "\\"
+
+
+def test_parses_engine_bindings_with_backslash_key():
+    text = '"config"\n{\n\t"bindings"\n\t{\n\t\t"\\"\t\t"toggleconsole"\n\t}\n}\n'
+    assert vdf.parse(text) == {"config": {"bindings": {"\\": "toggleconsole"}}}
+
+
+def test_keeps_escaped_quote_in_value():
+    text = '"a" "say \\"hi\\""\n'
+    assert vdf.parse(text) == {"a": 'say "hi"'}

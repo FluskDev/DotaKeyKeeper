@@ -133,7 +133,8 @@
     selectedTemplateId: 't1',
     mainId: null,
     backup: null,
-    saved: null
+    saved: null,
+    noFiles: false
   };
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -189,6 +190,9 @@
     var tpl = templateById(db.selectedTemplateId);
     var acc = accountById(db.selectedAccountId);
     var current = acc ? db.current[acc.id] || [] : [];
+    // Аккаунт без файлов настроек: Dota 2 их ещё не писала.
+    var noFiles = !!(db.noFiles && acc);
+    if (noFiles) current = [];
     return {
       steamPath: db.steamPath,
       accounts: db.accounts.map(function (a) { return { id: a.id, nick: a.nick, active: !!a.active }; }),
@@ -214,8 +218,19 @@
       live: !tpl,
       bindings: sortBindings(tpl ? tpl.bindings : current),
       diff: tpl && acc ? diffOf(current, tpl.bindings) : [],
-      files: copy(FILES),
-      current: { files: FILES.length, size: TOTAL_SIZE },
+      files: noFiles ? [] : copy(FILES),
+      current: noFiles
+        ? {
+            files: 0,
+            size: 0,
+            path: 'D:\\SteamLibrary\\userdata\\' + acc.id + '\\570',
+            notice: 'На аккаунте ID ' + acc.id + ' нет файлов настроек Dota 2. ' +
+              'Чтобы начать: запустите Dota 2 и выйдите из игры - игра запишет свои настройки; ' +
+              'или примените шаблон - он создаст эти файлы. ' +
+              'Если настройки были на другом ПК, проверьте синхронизацию Steam Cloud ' +
+              '(Steam -> Настройки -> Cloud -> Dota 2 -> Восстановить).'
+          }
+        : { files: FILES.length, size: TOTAL_SIZE },
       rollback: db.backup ? { label: db.backup.label, templateName: db.backup.templateName } : null,
       profile: profileOf(acc, current, tpl)
     };
@@ -409,6 +424,16 @@
       db.templates = db.savedTemplates || [];
       db.selectedTemplateId = db.savedSelected || (db.templates[0] ? db.templates[0].id : null);
       return done(info('Список шаблонов восстановлен'));
+    }
+    if (name === 'no-files') {
+      db.noFiles = !db.noFiles;
+      if (db.noFiles) {
+        db.savedTplForFiles = db.selectedTemplateId;
+        db.selectedTemplateId = null;
+      } else {
+        db.selectedTemplateId = db.savedTplForFiles || db.selectedTemplateId;
+      }
+      return done(info(db.noFiles ? 'На аккаунте нет файлов настроек' : 'Файлы настроек на месте'));
     }
     return done(null);
   }
