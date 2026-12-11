@@ -1,0 +1,28 @@
+appId: dev.flusk.dotakeykeeper
+productName: Dota Key Keeper
+copyright: FluskDev
+directories:
+  output: release
+  buildResources: build-electron
+files:
+  - dist/**/*
+  - dist-electron/**/*
+  - package.json
+  - '!**/*.map'
+asar: true
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+  icon: build-electron/icon.ico
+  artifactName: DotaKeyKeeper-${version}-${arch}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: Dota Key Keeper
+portable:
+  artifactName: DotaKeyKeeper-${version}-portable.${ext}

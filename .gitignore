@@ -1,17 +1,21 @@
-# Сборка
+# Node / Electron
+node_modules/
+dist/
+dist-electron/
+release/
+
+# Python-версия (legacy)
+legacy/build/
+legacy/dist/
+legacy/dist_new/
+legacy/**/__pycache__/
+legacy/**/*.pyc
+
+# Сборки прежней Python-версии
 build/
 dist/
-*.spec
+dist_new/
 
-# Python
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-
-# Тесты
-.pytest_cache/
-.coverage
-
-# Данные приложения
+# Прочее
+.DS_Store
 *.log

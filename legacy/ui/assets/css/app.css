@@ -317,7 +317,10 @@ body.hosted .stand { display: none; }
 .main {
   display: grid;
   grid-template-columns: 284px minmax(0, 1fr);
+  /* Строка по высоте контейнера: иначе таблица растягивает сетку и налезает на футер. */
+  grid-template-rows: minmax(0, 1fr);
   min-height: 0;
+  overflow: hidden;
 }
 .side {
   display: flex;
@@ -436,6 +439,7 @@ body.hosted .stand { display: none; }
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  overflow: hidden;
 }
 .tabs {
   display: flex;

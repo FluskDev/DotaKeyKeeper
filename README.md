@@ -69,8 +69,9 @@ Steam Cloud, - приложение не показывает молчаливы
 
 ## Установка
 
-Скачайте `DotaKeyKeeper.exe` из [Releases](https://github.com/FluskDev/DotaKeyKeeper/releases)
-и запустите. Установка не нужна.
+Скачайте установщик `DotaKeyKeeper-<версия>-x64.exe` из
+[Releases](https://github.com/FluskDev/DotaKeyKeeper/releases) и запустите.
+Для тех, кто не хочет ставить, есть portable-сборка - запускается двойным щелчком.
 
 Приложение проверяет GitHub Releases и обновляется само - кнопкой в настройках.
 
@@ -83,23 +84,50 @@ Steam Cloud, - приложение не показывает молчаливы
 
 ## Сборка из исходников
 
+Нужен Node.js 20+.
+
 ```bash
-pip install -r requirements.txt
-python app/main.py
+npm install
+npm run dev      # Vite + Electron с горячей перезагрузкой
+npm run build    # сборка интерфейса и главного процесса
+npm start        # запуск собранного приложения
 ```
 
-Сборка `.exe`:
+Сборка установщика и portable-версии:
 
-```powershell
-.\build.ps1
+```bash
+npm run dist
 ```
 
-Готовый файл: `dist\DotaKeyKeeper.exe`.
+Готовые файлы: `release\DotaKeyKeeper-<версия>-x64.exe` (установщик) и
+`release\DotaKeyKeeper-<версия>-portable.exe`.
+
+## Устройство проекта
+
+```
+electron/        главный процесс: окна, IPC, бэкенд
+  backend/       чтение конфигов Dota 2, шаблоны, обновления (порт с Python)
+src/             интерфейс на React
+  components/    верхняя панель, список шаблонов, таблицы, диалоги
+legacy/          прежняя версия на Python + pywebview
+```
+
+Главный процесс читает и пишет файлы, интерфейс только показывает данные и
+запрашивает действия - общение через `contextBridge` и `ipcRenderer`.
 
 ## Тесты
 
+Проверка собранного приложения без открытия окон:
+
 ```bash
-python -m pytest -q
+npm run build
+npx electron tests/selftest.js
+```
+
+Проверка бэкенда на реальных данных Steam:
+
+```bash
+npx tsx tests/check-backend.ts
 ```
 
 ## Где лежат настройки

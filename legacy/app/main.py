@@ -15,10 +15,10 @@ if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     __package__ = "app"
 
-from . import updater
+from . import updater, webview2_runtime
 from .steam import find_steam_path
 from .templates import Storage
-from .version import VERSION
+from .version import APP_NAME, VERSION
 from .webui import Backend
 
 WINDOW_WIDTH = 1150
@@ -117,6 +117,18 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     import webview
+
+    # Без рабочего рантайма WebView2 окно будет пустым - сообщаем причину сразу.
+    problem = webview2_runtime.broken_reason()
+    if problem:
+        print(problem, file=sys.stderr)
+        try:
+            import ctypes
+
+            ctypes.windll.user32.MessageBoxW(None, problem, APP_NAME, 0x10)
+        except Exception:
+            pass
+        return 1
 
     storage = Storage(Path(args.data_dir) if args.data_dir else default_data_dir())
     storage.ensure()

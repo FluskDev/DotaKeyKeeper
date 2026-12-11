@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Dota Key Keeper</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'">
+<link rel="stylesheet" href="/src/styles/fonts.css">
+<style>
+  /* Токены повторяют src/styles/app.css: заставка открывается отдельным окном,
+     где бандл интерфейса ещё не загружен. */
+  :root {
+    --coal-0: #101113;
+    --coal-1: #17191C;
+    --ink: #E9E3D6;
+    --ink-3: #7F7A71;
+    --gold: #C9A45A;
+    --font-display: 'Forum', 'Times New Roman', serif;
+  }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body {
+    display: grid;
+    place-items: center;
+    background: var(--coal-1);
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .sw { text-align: center; padding: 24px; }
+  .sw__logo {
+    width: 92px;
+    height: 92px;
+    object-fit: contain;
+    margin-bottom: 18px;
+    animation: sw-pulse 2.4s ease-in-out infinite;
+  }
+  .sw__title {
+    font: 400 27px/1.2 var(--font-display);
+    letter-spacing: .05em;
+    color: var(--ink);
+  }
+  .sw__sub {
+    margin-top: 7px;
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+  .sw__dots {
+    display: flex;
+    justify-content: center;
+    gap: 7px;
+    margin-top: 18px;
+  }
+  .sw__dots i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--gold);
+    animation: sw-dot 1.2s ease-in-out infinite;
+  }
+  .sw__dots i:nth-child(2) { animation-delay: .15s; }
+  .sw__dots i:nth-child(3) { animation-delay: .3s; }
+
+  @keyframes sw-dot {
+    0%, 80%, 100% { opacity: .25; transform: translateY(0); }
+    40% { opacity: 1; transform: translateY(-4px); }
+  }
+  @keyframes sw-pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sw__logo { animation: none; }
+    .sw__dots i { animation: none; opacity: .6; }
+  }
+</style>
+</head>
+<body>
+  <div class="sw">
+    <div class="sw__title">Dota Key Keeper</div>
+    <div class="sw__sub">Загружаем настройки Dota 2…</div>
+    <div class="sw__dots" aria-hidden="true"><i></i><i></i><i></i></div>
+  </div>
+</body>
+</html>
